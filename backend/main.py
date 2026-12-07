@@ -29,7 +29,6 @@ AGENTS = {
 }
 
 SEED_MEMORIES = [
-
  ('facts', 'El usuario se llama Jannif Espinosa Hernandez, le dicen Jan.'),
  ('projects', 'JM Crew es la empresa de Jan; EcoFlow es su cliente.'),
  ('projects', 'Clean Pro es el negocio de limpieza de Jan en Querétaro.'),
@@ -138,7 +137,7 @@ def is_authenticated(request):
   c.execute('DELETE FROM auth_sessions WHERE token=?', (token,)); c.commit(); c.close(); return False
  c.close(); return True
 
-PUBLIC_PATHS={'/login','/api/health','/api/auth/status','/api/auth/setup','/api/auth/login','/api/auth/logout'}
+PUBLIC_PATHS={'/login','/manifest.webmanifest','/sw.js','/assets/mole-mascot.png','/api/health','/api/auth/status','/api/auth/setup','/api/auth/login','/api/auth/logout'}
 async def auth_middleware(request, call_next):
  if request.url.path in PUBLIC_PATHS:
   return await call_next(request)
