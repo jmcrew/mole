@@ -1,9 +1,9 @@
-import hashlib, hmac, os, secrets, sqlite3, uuid, json, urllib.request, urllib.error
+import base64, hashlib, hmac, os, secrets, sqlite3, struct, uuid, json, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -11,7 +11,9 @@ from starlette.middleware.base import BaseHTTPMiddleware
 ROOT = Path(__file__).resolve().parents[1]
 DB = Path(os.getenv('MOLE_DB_PATH') or os.getenv('CHOCO_DB_PATH') or str(ROOT / 'mole.db'))
 API_KEY = os.getenv('GEMINI_API_KEY', '').strip()
-MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.5-flash')
+MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
+TTS_MODEL = os.getenv('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts')
+TTS_VOICE = os.getenv('GEMINI_TTS_VOICE', 'Orus')
 ENV_PASSWORD = os.getenv('MOLE_PASSWORD', '').strip()
 SESSION_DAYS = 7
 app = FastAPI(title='Mole', version='0.4.0')
@@ -27,12 +29,35 @@ AGENTS = {
 }
 
 SEED_MEMORIES = [
+
  ('facts', 'El usuario se llama Jannif Espinosa Hernandez, le dicen Jan.'),
  ('projects', 'JM Crew es la empresa de Jan; EcoFlow es su cliente.'),
  ('projects', 'Clean Pro es el negocio de limpieza de Jan en Querétaro.'),
  ('preferences', 'Jan habla español mexicano, directo y corto, con slang de compas.'),
  ('preferences', 'Jan prefiere respuestas por voz antes que texto.'),
  ('goals', 'Ser de los mejores analistas de fútbol (LaLiga, Champions, liga inglesa) con datos reales.'),
+]
+
+# Segunda siembra (dic 2026): memoria de Mole con Jan hasta hoy, sin repetir la primera.
+SEED_MEMORIES_V2 = [
+  ('facts', 'Jan tiene un hijo.'),
+  ('facts', 'La hermana de Jan se llama Amy.'),
+  ('facts', 'El REPSE de JM Crew es folio 227873, aviso AR-32827/2026, vigencia 14/9/2029, actividad servicios de publicidad.'),
+  ('facts', 'El REPSE de BUSEMEX es folio 106696, aviso ACR-471/2026, vigencia 19/9/2028, incluye jardinería y áreas verdes.'),
+  ('facts', 'Misael Nieto Ruiz trabaja en Clean Pro: limpieza y mantenimiento en Zibatá, Paseo Tunas s/n, Querétaro.'),
+  ('facts', 'Los reportes de promotoría son quincenales (1-15 y 16 a fin de mes) en formato Attendance JM CREW: cuadro de pago en la primera hoja y dos fotos por día, check-in y check-out.'),
+  ('facts', 'La app JM Crew Central está en https://jm-crew-central-production.up.railway.app/ : nómina y RH, checador con selfie y GPS, inventario EcoFlow por tienda.'),
+  ('facts', 'La quincena de diciembre 2026 cierra el martes 15 de diciembre.'),
+  ('preferences', 'Para análisis de fútbol, Jan exige datos reales, nunca inventados.'),
+  ('preferences', 'Jan quiere que Mole termine una cosa a la vez y la verifique antes de seguir con la siguiente.'),
+  ('preferences', 'Cada que se termina una corrección, Mole le manda la liga en el chat a Jan.'),
+  ('projects', 'JM Crew Central: altas y bajas desde 1 empleado, checador con selfie y geolocalización, incidencias, cuadro de pago y comprobantes, credenciales con formato Canva, concentrado quincenal en PowerPoint.'),
+  ('projects', 'Reportes en la nube: los trabajadores suben su día con 2 fotos y se genera el concentrado quincenal para Jessica Mer.'),
+  ('projects', 'App de condominios PROMADIS: administración de 5 condominios y más de 150 residentes, QR CoDi y SPEI, lectura de medidores por foto.'),
+  ('projects', 'Simulador de Partidos: simula partidos con estadísticas reales. Draftea no tiene login web; los tickets se leen de capturas de pantalla.'),
+  ('goals', 'Sistema de apuestas de Jan: 10 pesos al día en parlays de fútbol en Draftea.'),
+  ('tasks', 'Probar el inventario de empleado en JM Crew Central con el empleado de prueba y confirmar que salen los productos de su tienda.'),
+  ('tasks', 'Verificar en un teléfono real: check-in con selfie y GPS, descarga de credencial y botones SAT/IDSE en JM Crew Central.'),
 ]
 
 def connect():
@@ -51,7 +76,14 @@ def connect():
   for cat, content in SEED_MEMORIES:
    c.execute('INSERT INTO memories(category,content) VALUES(?,?)',(cat,content))
   c.execute("INSERT INTO settings(key,value) VALUES('memories_seeded','1')")
-  c.commit()
+    c.commit()
+   # Segunda siembra: memorias hasta dic 2026, solo una vez (aunque la BD ya exista).
+   row=c.execute("SELECT value FROM settings WHERE key='memories_seeded_v2'").fetchone()
+   if not row:
+      for cat, content in SEED_MEMORIES_V2:
+          c.execute('INSERT INTO memories(category,content) VALUES(?,?)',(cat,content))
+         c.execute("INSERT INTO settings(key,value) VALUES('memories_seeded_v2','1')")
+      c.commit()
  return c
 
 # ---------------------------------------------------------------- auth (una contraseña)
@@ -121,6 +153,7 @@ class ChatIn(BaseModel):
  message: str = Field(min_length=1,max_length=12000)
  session_id: Optional[str] = None
  agent: str = 'general'
+ class TtsIn(BaseModel): text: str = Field(min_length=1,max_length=4000)
 class MemoryIn(BaseModel): category: str = 'facts'; content: str = Field(min_length=1,max_length=4000)
 class ApprovalIn(BaseModel): title: str = Field(min_length=1,max_length=200); details: str = Field(default='',max_length=4000)
 class SetupIn(BaseModel): password: str = Field(min_length=8,max_length=200)
@@ -128,7 +161,7 @@ class LoginIn(BaseModel): password: str = Field(min_length=1,max_length=200)
 
 @app.get('/api/health')
 def health():
- return {'status':'ok','assistant':'Mole','version':'0.4.0','ai_configured':bool(API_KEY),'provider':'Google Gemini' if API_KEY else None,'model':MODEL if API_KEY else None,'database':'sqlite','features':{'chat':bool(API_KEY),'memory':True,'agents':True,'approvals':True,'voice':'browser-dependent','web_research':False,'external_actions':False}}
+ return {'status':'ok','assistant':'Mole','version':'0.4.0','ai_configured':bool(API_KEY),'provider':'Google Gemini' if API_KEY else None,'model':MODEL if API_KEY else None,'database':'sqlite','features':{'chat':bool(API_KEY),'memory':True,'agents':True,'approvals':True,'voice':'gemini-tts' if API_KEY else 'browser-dependent','web_research':False,'external_actions':False}}
 
 @app.get('/api/auth/status')
 def auth_status(request: Request):
@@ -186,6 +219,24 @@ def chat(x:ChatIn):
   c.close(); raise HTTPException(502,'No fue posible obtener respuesta del proveedor de IA. Intenta nuevamente.')
  c.execute('INSERT INTO messages(session_id,role,content,agent) VALUES(?,?,?,?)',(sid,'assistant',reply,agent)); c.execute("UPDATE sessions SET updated=CURRENT_TIMESTAMP WHERE id=?",(sid,)); c.execute('INSERT INTO activity(action,details) VALUES(?,?)',('chat',f'Sesión {sid}; modo {agent}')); c.commit(); c.close()
  return {'reply':reply,'session_id':sid,'agent':agent,'model':MODEL}
+ 
+ def _pcm_to_wav(pcm, rate=24000):
+   # PCM 16-bit mono -> WAV (cabecera de 44 bytes).
+   return struct.pack('<4sI4s4sIHHIIHH4sI', b'RIFF', 36+len(pcm), b'WAVE', b'fmt ', 16, 1, 1, rate, rate*2, 2, 16, b'data', len(pcm)) + pcm
+  
+  @app.post('/api/tts')
+def tts(x: TtsIn):
+  if not API_KEY: raise HTTPException(503,'Falta configurar GEMINI_API_KEY en el servidor para la voz de Mole.')
+    body={'contents':[{'parts':[{'text':'Lee esto en voz alta en español mexicano, voz grave y profunda, tono fresón, relajado, de compa fresa, claro y con flow, ritmo ágil y animado, con energía, sin arrastrar las palabras: '+x.text}]}],'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':TTS_VOICE}}}}}
+ req=urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{TTS_MODEL}:generateContent',data=json.dumps(body).encode(),headers={'Content-Type':'application/json','x-goog-api-key':API_KEY},method='POST')
+ try:
+    with urllib.request.urlopen(req,timeout=60) as res: data=json.loads(res.read())
+       pcm=base64.b64decode(data['candidates'][0]['content']['parts'][0]['inlineData']['data'])
+except urllib.error.HTTPError:
+  raise HTTPException(502,'El proveedor de voz rechazó la solicitud. Revisa clave y cuota en la configuración del proveedor.')
+except Exception:
+  raise HTTPException(502,'No fue posible generar la voz. Intenta nuevamente.')
+ return Response(content=_pcm_to_wav(pcm), media_type='audio/wav')
 
 @app.get('/api/sessions')
 def sessions():
