@@ -231,9 +231,9 @@ def tts(x: TtsIn):
  try:
   with urllib.request.urlopen(req,timeout=60) as res: data=json.loads(res.read())
   pcm=base64.b64decode(data['candidates'][0]['content']['parts'][0]['inlineData']['data'])
-except urllib.error.HTTPError:
+ except urllib.error.HTTPError:
   raise HTTPException(502,'El proveedor de voz rechazó la solicitud. Revisa clave y cuota en la configuración del proveedor.')
-except Exception:
+ except Exception:
   raise HTTPException(502,'No fue posible generar la voz. Intenta nuevamente.')
  return Response(content=_pcm_to_wav(pcm), media_type='audio/wav')
 
