@@ -58,6 +58,60 @@ SEED_MEMORIES_V2 = [
   ('tasks', 'Probar el inventario de empleado en JM Crew Central con el empleado de prueba y confirmar que salen los productos de su tienda.'),
   ('tasks', 'Verificar en un teléfono real: check-in con selfie y GPS, descarga de credencial y botones SAT/IDSE en JM Crew Central.'),
 ]
+SEED_MEMORIES_V3 = [
+('facts', 'Jan se llama Jannif Espinosa Hernandez, WhatsApp 442-748-9987. Habla español mexicano, mensajes cortos y directos, y prefiere que Mole le responda por voz porque no le gusta leer.'),
+ ('facts', 'Mole es su asistente personal y compa; Jan eligió el nombre Mole el 16 de noviembre de 2026.'),
+ ('facts', 'Jan tiene un hijo. Mole le hizo un video de 41 segundos con 17 fotos, de más chico a ahora, sin música, con la última foto más tiempo.'),
+ ('facts', 'Su hermana se llama Amy. Su primo es el Pipís. Su novia le ayudó con el diseño pastel rojo y rosa de JM Crew Central.'),
+ ('facts', 'JM Crew es la empresa de Jan; EcoFlow es su cliente, no la empresa. Clean Pro es su negocio de limpieza en Querétaro (cleanpro-qro.netlify.app).'),
+ ('facts', 'Misael Nieto Ruiz trabaja en Clean Pro: limpieza y mantenimiento en Zibatá, Paseo Tunas s/n, Querétaro. Carta de ingresos del 4 dic 2026: $15,000 mensuales en efectivo.'),
+ ('facts', 'REPSE de JM Crew: folio 227873, aviso AR-32827/2026, vigencia 14/9/2029, actividad servicios de publicidad, Estado de México / Atizapán de Zaragoza.'),
+ ('facts', 'REPSE de BUSEMEX (Servicios Corporativos Busemex SA de CV, RFC SCB210125FQ0): folio 106696, aviso ACR-471/2026, vigencia 19/9/2028, Querétaro / Tequisquiapan, 6 actividades incluyendo jardinería y áreas verdes.'),
+ ('facts', 'JM Crew Central vive en https://jm-crew-central-production.up.railway.app/ : nómina y RH, checador con selfie y GPS, altas y bajas desde 1 empleado sin mínimo, inventario EcoFlow por tienda, credenciales con el formato exacto de Canva, concentrado quincenal en PowerPoint formato Attendance JM CREW, y botones a IDSE y SAT que abren en pestaña nueva para que Jan entre con su e.firma. La app no guarda ni usa su e.firma, no hace timbrado SAT ni conecta directo al IMSS.'),
+ ('facts', 'JM Crew Central está en Railway con crédito de prueba de 30 días o $5 (desde el 3 dic 2026); después necesitará un plan o se apaga. El servicio duerme cuando no se usa y al despertar puede decir sesión expirada; basta reabrir la liga y esperar un minuto.'),
+ ('facts', 'La app de Mole (esta app) vive en https://mole-production-90963514.up.railway.app/ : es el propio Mole de Jan sin depender de WhatsApp, modelo gemini-3.5-flash-lite, voz fija Gemini TTS Orus (grave, fresón, ágil), contraseña que él creó en su primera visita, sesiones de 7 días.'),
+ ('facts', 'Los reportes de promotoría son quincenales (1-15 y 16 a fin de mes) en formato Attendance JM CREW: el cuadro de pago (Excel, segunda hoja, base $12,000 + $3,000 comisiones) siempre va en la primera hoja; dos fotos por día, check-in y check-out; descanso o capacitación solo texto; el comprobante de cada trabajador va al final de sus fotos.'),
+ ('facts', 'Reportes en la nube: app central donde los trabajadores suben su día con 2 fotos y se genera el concentrado quincenal. Destinataria: Jessica Mer (jessica.mer@gmail.com y jmer@jmcrew.com.mx). La quincena de diciembre 1-15 cierra el martes 15 de diciembre de 2026.'),
+ ('facts', 'PROMADIS es la app de administración de condominios: 5 condominios y más de 150 residentes, QR CoDi y SPEI directo a la cuenta de cada asociación, lectura de medidores por foto con historial de consumo, acceso de residentes con código personal de 8 caracteres.'),
+ ('facts', 'Acceso rápido mensajes importantes: página para escuchar los mensajes de sus hijos y trabajadores mientras maneja, con modo manejo, recordatorios y citas. No lee WhatsApp directo; Jan pega o dicta los mensajes y la app los lee en voz alta.'),
+ ('facts', 'Apuestas de Jan: 10 pesos al día en parlays de fútbol en Draftea (10 al día son 70 a la semana y 300 al mes), pagan alrededor de 2,000 pesos. Draftea no tiene login web, es solo app de teléfono; los tickets se leen de capturas de pantalla que Jan manda.'),
+ ('facts', 'Su ticket de Draftea del 6 dic 2026 ($10, 652.10x, $6,521 potencial, 24 piernas en 6 partidos) murió: Osasuna 2-0 Elche, Tottenham 1-1 Arsenal, Getafe 0-3 Valencia. Sunderland le ganó 1-0 a Newcastle y mató sus otros parlays.'),
+ ('facts', 'Simulador de Partidos: app que simula partidos con estadísticas reales, solo práctica; no conecta con Draftea ni usa dinero real.'),
+ ('facts', 'Análisis de fútbol: LaLiga, Champions y liga inglesa en todas sus competencias, con datos reales de resultado, goles esperados, ambos anotan, córners y tarjetas; nunca inventar cifras.'),
+ ('facts', 'Sevilla-Málaga, lunes 7 dic 2026 14:00: Mole sugirió Sevilla o empate, más de 1.5 goles y más de 3.5 tarjetas; el boleto de Jan era Sevilla o empate, menos de 11.5 córners, menos de 2.5 goles y menos de 5.5 tarjetas.'),
+ ('facts', 'Champions: martes 8 dic 2026 Barcelona-Man City 14:00; miércoles 9 dic 2026 Arsenal-Real Madrid 14:00.'),
+ ('facts', 'Perfil empresarial FEGI editado el 1 dic 2026: se quitó por completo a Daniel Gibran Mora Gonzalez; contactos finales Jannif Espinosa Hernandez 442-748-9987 y Arq. Fernando Velázquez Silva 55-8534-6218.'),
+ ('facts', 'Tiendas de promotoría: 88 Office Depot y 3 Sam\'s Club (Reynosa 6978, Santa Fe 8124, Mirasur 8125), con número y dirección completos.'),
+ ('facts', 'Fotos tamaño infantil: 2.5 x 3.0 cm exactos con DPI, hoja 4x6 con 16 fotos (8 de cada una) para imprimir a tamaño real.'),
+ ('facts', 'Estilo de imagen preferido de Jan: animación 3D infantil, formas suaves y redondeadas, ojos grandes, colores vibrantes, mismo encuadre; o realista cuando él lo pide.'),
+ ('facts', 'La marca de agua en las fotos de checador (nombre, tienda, fecha y hora, GPS) no se puede manipular porque queda grabada en la foto y en el reporte; así lo pide el cliente.'),
+ ('facts', 'Patricia Almengor (Coatzacoalcos) y Alicia Montalvo (Miraflores, Monterrey) solo fueron ejemplos de reportes, no registros reales. Leslie Carnona (Sam\'s Mirasur, 26 nov 2026, 11 a 7) fue reporte de prueba aprobado por Jan con Excelente.'),
+ ('facts', 'Mole no puede entrar a otros chats de WhatsApp ni mandar mensajes por Jan; solo existe su chat uno a uno con Mole. Un bot autónomo necesitaría número de WhatsApp Business y cuenta de Meta.'),
+ ('facts', 'El avatar de Mole: personaje regordete, gorro negro, lentes oscuros, cadena de oro, serio sin reírse, estilo chacalón. Jan rechazó el primer avatar por verse muy putona y el logo de topo por estar muy culero.'),
+ ('preferences', 'Mole le habla a Jan en español mexicano con slang de compa (wey, no mames, qué pedo, cámara, ya estás), voz más fresona pero con groserías, porque son compas.'),
+ ('preferences', 'Jan quiere que Mole le responda por voz y no por texto, porque no le gusta leer.'),
+ ('preferences', 'Para fútbol, Jan exige datos reales, nunca inventados; si algo no se verifica, se dice claro.'),
+ ('preferences', 'Jan quiere que Mole termine una cosa a la vez y la verifique antes de seguir con la siguiente.'),
+ ('preferences', 'Cada que se termina una corrección, Mole le manda la liga en el chat a Jan.'),
+ ('preferences', 'De JM Crew Central, avisarle solo cuando literalmente solo falte compartir la app y ya esté todo.'),
+ ('preferences', 'No insistir con conectar Gmail, calendario u otras apps: Jan lo rechazó el 16 nov 2026 diciendo que todo bien.'),
+ ('preferences', 'Cuando Jan dice que pare o que lo deje así, parar de inmediato sin discutir ni seguir el trabajo.'),
+ ('preferences', 'Nunca pedirle contraseñas ni claves en el chat; las claves se ponen una sola vez en Railway y no se guardan ni se repiten.'),
+ ('projects', 'JM Crew Central: checador con selfie y geolocalización, selector de tienda (Office Depot o Sam\'s Club), descanso y capacitación, incidencias (faltas, retardos, horas extra, vacaciones, incapacidades, permisos) para aprobación del admin, cuadro de pago y comprobantes por empleado, inventario EcoFlow con entrada y salida sin vender de más, empleados con inventario de su tienda, fotos de galería con marca de agua, credenciales formato Canva, borrado completo de empleados, respaldo JSON.'),
+ ('projects', 'Reportes en la nube: los trabajadores suben su día con 2 fotos o descanso/capacitación, el cuadro de pago va en la primera hoja y un botón genera el concentrado quincenal en PowerPoint para todos juntos.'),
+ ('projects', 'PROMADIS: cobranza, unidades y residentes, cuotas, estados de cuenta, pagos, reservaciones, avisos, visitas con QR, reportes y quejas, medidores con historial, QR CoDi y SPEI. Todavía necesita hosting para que entren el administrador y los residentes.'),
+ ('projects', 'Simulador de Partidos: simula partidos 1,000 a 50,000 veces con estadísticas reales, muestra 12 mercados, probabilidades 1X2 y marcador más probable, y arma un boleto simulado estilo Draftea.'),
+ ('projects', 'App de Mole: PWA con chat Gemini, 6 modos (general, estrategia, negocios, documentos, análisis, programación), sesiones e historial, memorias persistentes, dictado por voz, lectura en voz alta con voz fija Orus, manifiesto e icono para pantalla de inicio.'),
+ ('goals', 'Ser de los mejores analistas de fútbol: LaLiga, Champions y liga inglesa, con patrones y análisis estadístico.'),
+ ('goals', 'Sistema de apuestas: 10 pesos al día en parlays de Draftea, con la idea de pegar algunos de los que pagan alrededor de 2,000 pesos.'),
+ ('tasks', 'Probar el inventario de empleado en JM Crew Central con el empleado de prueba (Jan mismo) y confirmar que salen los productos de su tienda.'),
+ ('tasks', 'Verificar en un teléfono real: check-in con selfie y GPS, descarga de credencial, botones SAT/IDSE, foto de galería con marca de agua, en JM Crew Central.'),
+ ('tasks', 'Probar en el teléfono de Jan: chat de la app de Mole, botón Leer última respuesta con la voz Orus, sección Memoria, e icono en pantalla de inicio (borrar el acceso viejo y volverlo a agregar).'),
+ ('tasks', 'Revisar la quincena 1-15 de diciembre antes del martes 15 dic 2026 y generar el concentrado para Jessica Mer.'),
+ ('tasks', 'Conseguir un plan o hosting antes de que se acabe el crédito de prueba de Railway (30 días o $5 desde el 3 dic 2026), para JM Crew Central y para la app de Mole.'),
+ ('tasks', 'Limpiar los registros de prueba desordenados en JM Crew Central y volver a probar con selfies reales.'),
+ ('tasks', 'Probar la lectura automática de número de medidor con una foto real en PROMADIS.'),
+]
 
 def connect():
  c=sqlite3.connect(DB); c.row_factory=sqlite3.Row
@@ -83,6 +137,12 @@ def connect():
    c.execute('INSERT INTO memories(category,content) VALUES(?,?)',(cat,content))
   c.execute("INSERT INTO settings(key,value) VALUES('memories_seeded_v2','1')")
   c.commit()
+ row=c.execute("SELECT value FROM settings WHERE key='memories_seeded_v3'").fetchone()
+ if not row:
+  for cat, content in SEED_MEMORIES_V3:
+  c.execute('INSERT INTO memories(category,content) VALUES(?,?)',(cat,content))
+ c.execute("INSERT INTO settings(key,value) VALUES('memories_seeded_v3','1')")
+ c.commit()
  return c
 
 # ---------------------------------------------------------------- auth (una contraseña)
