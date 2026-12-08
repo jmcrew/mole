@@ -140,9 +140,9 @@ def connect():
  row=c.execute("SELECT value FROM settings WHERE key='memories_seeded_v3'").fetchone()
  if not row:
   for cat, content in SEED_MEMORIES_V3:
-  c.execute('INSERT INTO memories(category,content) VALUES(?,?)',(cat,content))
- c.execute("INSERT INTO settings(key,value) VALUES('memories_seeded_v3','1')")
- c.commit()
+   c.execute('INSERT INTO memories(category,content) VALUES(?,?)',(cat,content))
+  c.execute("INSERT INTO settings(key,value) VALUES('memories_seeded_v3','1')")
+  c.commit()
  return c
 
 # ---------------------------------------------------------------- auth (una contraseña)
