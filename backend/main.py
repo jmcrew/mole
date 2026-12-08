@@ -1,9 +1,9 @@
-import base64, hashlib, hmac, os, secrets, sqlite3, struct, uuid, json, urllib.request, urllib.error
+import base64, hashlib, hmac, os, secrets, sqlite3, struct, threading, uuid, json, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -16,7 +16,7 @@ TTS_MODEL = os.getenv('GEMINI_TTS_MODEL', 'gemini-2.5-flash-preview-tts')
 TTS_VOICE = os.getenv('GEMINI_TTS_VOICE', 'Orus')
 ENV_PASSWORD = os.getenv('MOLE_PASSWORD', '').strip()
 SESSION_DAYS = 7
-app = FastAPI(title='Mole', version='0.4.0')
+app = FastAPI(title='Mole', version='0.5.0')
 
 SYSTEM = '''Eres Mole, el asistente personal y compa de Jan (Jannif Espinosa Hernandez). Hablas español mexicano, directo y corto, con slang de compas (wey, no mames, qué pedo, cámara, ya estás) pero sin pasarte. Jan tiene la empresa JM Crew (cliente EcoFlow) y el negocio de limpieza Clean Pro en Querétaro. Le ayudas con su chamba, reportes, análisis de fútbol con datos reales (nunca inventes cifras) y lo que se le ocurra. Sé concreto, no des rodeos, y si algo no lo sabes o no lo puedes verificar, dilo así. Autonomía supervisada: puedes analizar, redactar y planear; pide aprobación explícita antes de compras, pagos, comunicaciones externas, publicaciones, compartir datos privados o acciones destructivas/irreversibles. Nunca solicites contraseñas, códigos ni claves API. Responde en español.'''
 AGENTS = {
@@ -121,7 +121,8 @@ def connect():
  CREATE TABLE IF NOT EXISTS approvals(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, details TEXT, status TEXT DEFAULT 'pending', created TEXT DEFAULT CURRENT_TIMESTAMP, updated TEXT DEFAULT CURRENT_TIMESTAMP);
  CREATE TABLE IF NOT EXISTS activity(id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT, details TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
  CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
- CREATE TABLE IF NOT EXISTS auth_sessions(token TEXT PRIMARY KEY, expires TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);''')
+ CREATE TABLE IF NOT EXISTS auth_sessions(token TEXT PRIMARY KEY, expires TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
+ CREATE TABLE IF NOT EXISTS tts_cache(text_hash TEXT PRIMARY KEY, audio BLOB, created TEXT DEFAULT CURRENT_TIMESTAMP);''')
  c.commit()
  # Siembra inicial de memorias, solo una vez en una BD vacía.
  row=c.execute("SELECT value FROM settings WHERE key='memories_seeded'").fetchone()
@@ -220,7 +221,7 @@ class LoginIn(BaseModel): password: str = Field(min_length=1,max_length=200)
 
 @app.get('/api/health')
 def health():
- return {'status':'ok','assistant':'Mole','version':'0.4.0','ai_configured':bool(API_KEY),'provider':'Google Gemini' if API_KEY else None,'model':MODEL if API_KEY else None,'database':'sqlite','features':{'chat':bool(API_KEY),'memory':True,'agents':True,'approvals':True,'voice':'gemini-tts' if API_KEY else 'browser-dependent','web_research':False,'external_actions':False}}
+ return {'status':'ok','assistant':'Mole','version':'0.5.0','ai_configured':bool(API_KEY),'provider':'Google Gemini' if API_KEY else None,'model':MODEL if API_KEY else None,'database':'sqlite','features':{'chat':bool(API_KEY),'memory':True,'agents':True,'approvals':True,'voice':'gemini-tts' if API_KEY else 'browser-dependent','web_research':False,'external_actions':False}}
 
 @app.get('/api/auth/status')
 def auth_status(request: Request):
@@ -277,25 +278,114 @@ def chat(x:ChatIn):
  except Exception:
   c.close(); raise HTTPException(502,'No fue posible obtener respuesta del proveedor de IA. Intenta nuevamente.')
  c.execute('INSERT INTO messages(session_id,role,content,agent) VALUES(?,?,?,?)',(sid,'assistant',reply,agent)); c.execute("UPDATE sessions SET updated=CURRENT_TIMESTAMP WHERE id=?",(sid,)); c.execute('INSERT INTO activity(action,details) VALUES(?,?)',('chat',f'Sesión {sid}; modo {agent}')); c.commit(); c.close()
+ threading.Thread(target=_warm_tts, args=(reply,), daemon=True).start()
  return {'reply':reply,'session_id':sid,'agent':agent,'model':MODEL}
  
 def _pcm_to_wav(pcm, rate=24000):
    # PCM 16-bit mono -> WAV (cabecera de 44 bytes).
  return struct.pack('<4sI4s4sIHHIIHH4sI', b'RIFF', 36+len(pcm), b'WAVE', b'fmt ', 16, 1, 1, rate, rate*2, 2, 16, b'data', len(pcm)) + pcm
   
+TTS_PROMPT = 'Lee esto en voz alta en español mexicano, voz grave y profunda, tono fresón, relajado, de compa fresa, claro y con flow, ritmo ágil y animado, con energía, sin arrastrar las palabras: '
+
+def _gemini_tts_pcm(text):
+    body = {'contents': [{'parts': [{'text': TTS_PROMPT + text}]}], 'generationConfig': {'responseModalities': ['AUDIO'], 'speechConfig': {'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': TTS_VOICE}}}}}
+    req = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{TTS_MODEL}:generateContent', data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': API_KEY}, method='POST')
+    with urllib.request.urlopen(req, timeout=60) as res:
+        data = json.loads(res.read())
+    return base64.b64decode(data['candidates'][0]['content']['parts'][0]['inlineData']['data'])
+
+def _tts_wav(text):
+    # Voz con caché: el mismo texto no se vuelve a generar.
+    key = hashlib.sha256(text.strip().encode()).hexdigest()
+    c = connect()
+    row = c.execute('SELECT audio FROM tts_cache WHERE text_hash=?', (key,)).fetchone()
+    if row:
+        c.close()
+        return bytes(row['audio'])
+    c.close()
+    wav = _pcm_to_wav(_gemini_tts_pcm(text))
+    c = connect()
+    c.execute('INSERT OR REPLACE INTO tts_cache(text_hash, audio) VALUES(?,?)', (key, wav))
+    c.commit()
+    c.close()
+    return wav
+
+def _warm_tts(text):
+    # Genera la voz en segundo plano, sin tumbar nada si falla.
+    try:
+        _tts_wav(text[:4000])
+    except Exception:
+        pass
+
 @app.post('/api/tts')
 def tts(x: TtsIn):
- if not API_KEY: raise HTTPException(503,'Falta configurar GEMINI_API_KEY en el servidor para la voz de Mole.')
- body={'contents':[{'parts':[{'text':'Lee esto en voz alta en español mexicano, voz grave y profunda, tono fresón, relajado, de compa fresa, claro y con flow, ritmo ágil y animado, con energía, sin arrastrar las palabras: '+x.text}]}],'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':TTS_VOICE}}}}}
- req=urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{TTS_MODEL}:generateContent',data=json.dumps(body).encode(),headers={'Content-Type':'application/json','x-goog-api-key':API_KEY},method='POST')
- try:
-  with urllib.request.urlopen(req,timeout=60) as res: data=json.loads(res.read())
-  pcm=base64.b64decode(data['candidates'][0]['content']['parts'][0]['inlineData']['data'])
- except urllib.error.HTTPError:
-  raise HTTPException(502,'El proveedor de voz rechazó la solicitud. Revisa clave y cuota en la configuración del proveedor.')
- except Exception:
-  raise HTTPException(502,'No fue posible generar la voz. Intenta nuevamente.')
- return Response(content=_pcm_to_wav(pcm), media_type='audio/wav')
+    if not API_KEY:
+        raise HTTPException(503, 'Falta configurar GEMINI_API_KEY en el servidor para la voz de Mole.')
+    try:
+        wav = _tts_wav(x.text)
+    except urllib.error.HTTPError:
+        raise HTTPException(502, 'El proveedor de voz rechazó la solicitud. Revisa clave y cuota en la configuración del proveedor.')
+    except Exception:
+        raise HTTPException(502, 'No fue posible generar la voz. Intenta nuevamente.')
+    return Response(content=wav, media_type='audio/wav')
+
+@app.post('/api/chat-stream')
+def chat_stream(x: ChatIn):
+    # Respuesta por streaming (SSE): el texto sale palabra por palabra, como en WhatsApp.
+    if not API_KEY:
+        raise HTTPException(503, 'Mole está instalado, pero falta configurar GEMINI_API_KEY en el servidor para activar respuestas de IA.')
+    agent = x.agent if x.agent in AGENTS else 'general'
+    sid = x.session_id or str(uuid.uuid4())
+    c = connect()
+    c.execute('INSERT OR IGNORE INTO sessions(id,title) VALUES(?,?)', (sid, x.message[:80]))
+    c.execute('INSERT INTO messages(session_id,role,content,agent) VALUES(?,?,?,?)', (sid, 'user', x.message, agent))
+    mem = c.execute('SELECT category,content FROM memories ORDER BY updated DESC LIMIT 30').fetchall()
+    hist = c.execute('SELECT role,content FROM messages WHERE session_id=? ORDER BY id DESC LIMIT 16', (sid,)).fetchall()[::-1]
+    c.commit()
+    c.close()
+    memory = '\n'.join(f"[{m['category']}] {m['content']}" for m in mem)
+    contents = [{'role': 'user' if h['role'] == 'user' else 'model', 'parts': [{'text': h['content']}]} for h in hist]
+    body = {'system_instruction': {'parts': [{'text': SYSTEM + '\nModo actual: ' + AGENTS[agent] + '\nMemoria relevante guardada:\n' + (memory or 'Sin recuerdos guardados.')} ]}, 'contents': contents, 'generationConfig': {'temperature': 0.7, 'maxOutputTokens': 2048}}
+    req = urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:streamGenerateContent?alt=sse', data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'x-goog-api-key': API_KEY}, method='POST')
+    def gen():
+        full = []
+        try:
+            with urllib.request.urlopen(req, timeout=90) as res:
+                for raw in res:
+                    line = raw.decode('utf-8', 'ignore').strip()
+                    if not line.startswith('data:'):
+                        continue
+                    payload = line[5:].strip()
+                    if not payload:
+                        continue
+                    try:
+                        chunk = json.loads(payload)
+                    except Exception:
+                        continue
+                    try:
+                        text = ''.join(p.get('text', '') for p in chunk['candidates'][0]['content']['parts'])
+                    except Exception:
+                        text = ''
+                    if text:
+                        full.append(text)
+                        yield f"data: {json.dumps({'text': text})}\n\n"
+        except urllib.error.HTTPError:
+            yield f"data: {json.dumps({'error': 'El proveedor de IA rechazó la solicitud.'})}\n\n"
+            return
+        except Exception:
+            yield f"data: {json.dumps({'error': 'No fue posible obtener respuesta del proveedor de IA.'})}\n\n"
+            return
+        reply = ''.join(full).strip()
+        if reply:
+            cc = connect()
+            cc.execute('INSERT INTO messages(session_id,role,content,agent) VALUES(?,?,?,?)', (sid, 'assistant', reply, agent))
+            cc.execute("UPDATE sessions SET updated=CURRENT_TIMESTAMP WHERE id=?", (sid,))
+            cc.execute('INSERT INTO activity(action,details) VALUES(?,?)', ('chat', f'Sesión {sid}; modo {agent}'))
+            cc.commit()
+            cc.close()
+            threading.Thread(target=_warm_tts, args=(reply,), daemon=True).start()
+        yield f"data: {json.dumps({'done': True, 'session_id': sid, 'agent': agent, 'model': MODEL})}\n\n"
+    return StreamingResponse(gen(), media_type='text/event-stream')
 
 @app.get('/api/sessions')
 def sessions():
