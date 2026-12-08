@@ -81,8 +81,8 @@ def connect():
   if not row:
    for cat, content in SEED_MEMORIES_V2:
        c.execute('INSERT INTO memories(category,content) VALUES(?,?)',(cat,content))
-        c.execute("INSERT INTO settings(key,value) VALUES('memories_seeded_v2','1')")
-      c.commit()
+       c.execute("INSERT INTO settings(key,value) VALUES('memories_seeded_v2','1')")
+     c.commit()
  return c
 
 # ---------------------------------------------------------------- auth (una contraseña)
