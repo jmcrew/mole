@@ -77,12 +77,12 @@ def connect():
   c.execute("INSERT INTO settings(key,value) VALUES('memories_seeded','1')")
   c.commit()
    # Segunda siembra: memorias hasta dic 2026, solo una vez (aunque la BD ya exista).
-  row=c.execute("SELECT value FROM settings WHERE key='memories_seeded_v2'").fetchone()
-  if not row:
-   for cat, content in SEED_MEMORIES_V2:
-       c.execute('INSERT INTO memories(category,content) VALUES(?,?)',(cat,content))
-       c.execute("INSERT INTO settings(key,value) VALUES('memories_seeded_v2','1')")
-     c.commit()
+ row=c.execute("SELECT value FROM settings WHERE key='memories_seeded_v2'").fetchone()
+ if not row:
+  for cat, content in SEED_MEMORIES_V2:
+   c.execute('INSERT INTO memories(category,content) VALUES(?,?)',(cat,content))
+  c.execute("INSERT INTO settings(key,value) VALUES('memories_seeded_v2','1')")
+  c.commit()
  return c
 
 # ---------------------------------------------------------------- auth (una contraseña)
