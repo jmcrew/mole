@@ -219,18 +219,18 @@ def chat(x:ChatIn):
  c.execute('INSERT INTO messages(session_id,role,content,agent) VALUES(?,?,?,?)',(sid,'assistant',reply,agent)); c.execute("UPDATE sessions SET updated=CURRENT_TIMESTAMP WHERE id=?",(sid,)); c.execute('INSERT INTO activity(action,details) VALUES(?,?)',('chat',f'Sesión {sid}; modo {agent}')); c.commit(); c.close()
  return {'reply':reply,'session_id':sid,'agent':agent,'model':MODEL}
  
- def _pcm_to_wav(pcm, rate=24000):
+def _pcm_to_wav(pcm, rate=24000):
    # PCM 16-bit mono -> WAV (cabecera de 44 bytes).
-   return struct.pack('<4sI4s4sIHHIIHH4sI', b'RIFF', 36+len(pcm), b'WAVE', b'fmt ', 16, 1, 1, rate, rate*2, 2, 16, b'data', len(pcm)) + pcm
+ return struct.pack('<4sI4s4sIHHIIHH4sI', b'RIFF', 36+len(pcm), b'WAVE', b'fmt ', 16, 1, 1, rate, rate*2, 2, 16, b'data', len(pcm)) + pcm
   
-  @app.post('/api/tts')
+@app.post('/api/tts')
 def tts(x: TtsIn):
-  if not API_KEY: raise HTTPException(503,'Falta configurar GEMINI_API_KEY en el servidor para la voz de Mole.')
-    body={'contents':[{'parts':[{'text':'Lee esto en voz alta en español mexicano, voz grave y profunda, tono fresón, relajado, de compa fresa, claro y con flow, ritmo ágil y animado, con energía, sin arrastrar las palabras: '+x.text}]}],'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':TTS_VOICE}}}}}
+ if not API_KEY: raise HTTPException(503,'Falta configurar GEMINI_API_KEY en el servidor para la voz de Mole.')
+ body={'contents':[{'parts':[{'text':'Lee esto en voz alta en español mexicano, voz grave y profunda, tono fresón, relajado, de compa fresa, claro y con flow, ritmo ágil y animado, con energía, sin arrastrar las palabras: '+x.text}]}],'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':TTS_VOICE}}}}}
  req=urllib.request.Request(f'https://generativelanguage.googleapis.com/v1beta/models/{TTS_MODEL}:generateContent',data=json.dumps(body).encode(),headers={'Content-Type':'application/json','x-goog-api-key':API_KEY},method='POST')
  try:
-    with urllib.request.urlopen(req,timeout=60) as res: data=json.loads(res.read())
-       pcm=base64.b64decode(data['candidates'][0]['content']['parts'][0]['inlineData']['data'])
+  with urllib.request.urlopen(req,timeout=60) as res: data=json.loads(res.read())
+  pcm=base64.b64decode(data['candidates'][0]['content']['parts'][0]['inlineData']['data'])
 except urllib.error.HTTPError:
   raise HTTPException(502,'El proveedor de voz rechazó la solicitud. Revisa clave y cuota en la configuración del proveedor.')
 except Exception:
