@@ -16,7 +16,7 @@ y corto, y no depende de WhatsApp. Se abre en su propia liga, con contraseña.
 - Modos: general, estrategia, negocios, documentos, análisis y programación.
 - Centro de autorizaciones y registro de actividad. Aprobar una solicitud solo
   registra la decisión; no ejecuta acciones externas.
-- Lectura en voz alta y dictado opcional del navegador.
+- Lectura en voz alta con Gemini TTS (voz Orus) y dictado opcional del navegador.
 - Manifiesto PWA y service worker.
 
 ## Requisitos
@@ -37,7 +37,7 @@ Abre `http://localhost:8000`. La primera vez te pedirá crear la contraseña.
   muestra el formulario para crearla (se guarda hasheada, nunca en texto plano).
 - `GEMINI_API_KEY`: clave de Google AI Studio para activar las respuestas de
   IA. Sin ella el chat responde con un error limpio (503).
-- `GEMINI_MODEL`: opcional, predeterminado `gemini-2.5-flash`.
+- `GEMINI_MODEL`: opcional, predeterminado `gemini-3.5-flash-lite`.
 - `MOLE_DB_PATH`: ruta del SQLite (predeterminado `./mole.db`). La variable
   antigua `CHOCO_DB_PATH` sigue funcionando como alias.
 - No pegues claves en el frontend, repositorio o conversación.
