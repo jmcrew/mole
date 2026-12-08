@@ -151,8 +151,8 @@ app.add_middleware(BaseHTTPMiddleware, dispatch=auth_middleware)
 class ChatIn(BaseModel):
  message: str = Field(min_length=1,max_length=12000)
  session_id: Optional[str] = None
-agent: str = 'general'
- class TtsIn(BaseModel): text: str = Field(min_length=1,max_length=4000)
+ agent: str = 'general'
+class TtsIn(BaseModel): text: str = Field(min_length=1,max_length=4000)
 class MemoryIn(BaseModel): category: str = 'facts'; content: str = Field(min_length=1,max_length=4000)
 class ApprovalIn(BaseModel): title: str = Field(min_length=1,max_length=200); details: str = Field(default='',max_length=4000)
 class SetupIn(BaseModel): password: str = Field(min_length=8,max_length=200)
